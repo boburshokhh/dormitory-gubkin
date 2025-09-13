@@ -286,22 +286,22 @@ const requestCode = async () => {
     error.value = 'Введите корректный email'
     return
   }
+  
   loading.value = true
   try {
-    // Проверяем существование email
-    const check = await authAPI.checkEmailExists(email.value)
-    if (!check?.exists) {
-      error.value = 'Пользователь с таким email не найден'
-      return
-    }
-    // Отправляем код
+    // Используем тот же подход, что и в RegisterStep1.vue
     await authAPI.requestPasswordResetLink(email.value)
     step.value = 2
   } catch (e) {
+    console.error('❌ Ошибка запроса кода восстановления пароля:', e.response?.data || e.message)
+    
+    // Обработка ошибок как в RegisterStep1.vue
     if (e.response?.status === 404) {
       error.value = 'Пользователь с таким email не найден'
     } else if (e.response?.status === 429) {
       error.value = e.response.data.error || 'Слишком много запросов. Попробуйте позже.'
+    } else if (e.response?.status === 400) {
+      error.value = e.response.data.error || 'Неверный формат email'
     } else {
       error.value = 'Произошла ошибка. Попробуйте позже.'
     }
@@ -366,13 +366,19 @@ const requestNewCode = async () => {
   error.value = ''
   loading.value = true
   try {
+    // Используем тот же подход, что и в RegisterStep1.vue
     await authAPI.requestPasswordResetLink(email.value)
     error.value = '' // Сбрасываем ошибку, если код отправлен
   } catch (e) {
+    console.error('❌ Ошибка запроса нового кода:', e.response?.data || e.message)
+    
+    // Обработка ошибок как в RegisterStep1.vue
     if (e.response?.status === 404) {
       error.value = 'Пользователь с таким email не найден'
     } else if (e.response?.status === 429) {
       error.value = e.response.data.error || 'Слишком много запросов. Попробуйте позже.'
+    } else if (e.response?.status === 400) {
+      error.value = e.response.data.error || 'Неверный формат email'
     } else {
       error.value = 'Произошла ошибка. Попробуйте позже.'
     }

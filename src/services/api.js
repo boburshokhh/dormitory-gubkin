@@ -553,11 +553,67 @@ export const roomsAPI = {
     return response.data
   },
 
+  async getRoomResidents(roomId) {
+    if (!roomId) throw new Error('ID комнаты обязателен')
+    const response = await apiClient.get(`/rooms/${roomId}/residents`)
+    return response.data
+  },
+
+  async getRoommatesForRelocation(relocationId) {
+    if (!relocationId) throw new Error('ID заявки на переселение обязателен')
+    const response = await apiClient.get(`/relocations/${relocationId}/roommates`)
+    return response.data
+  },
+
   async exportRooms(params = {}) {
     const response = await apiClient.get('/rooms/export', {
       params,
       responseType: 'blob',
     })
+    return response.data
+  },
+}
+
+// === Переселения (заявки на смену комнаты) ===
+export const relocationsAPI = {
+  async getRelocations(params = {}) {
+    const response = await apiClient.get('/relocations', { params })
+    return response.data
+  },
+
+  async getMyRelocations(params = {}) {
+    const response = await apiClient.get('/relocations/my', { params })
+    return response.data
+  },
+
+  async getRelocationById(id) {
+    if (!id) throw new Error('ID заявки обязателен')
+    const response = await apiClient.get(`/relocations/${id}`)
+    return response.data
+  },
+
+  async createRelocationRequest({ targetDormitoryId, targetRoomId, comment }) {
+    if (!targetDormitoryId || !targetRoomId) {
+      throw new Error('Общежитие и комната обязательны')
+    }
+    const response = await apiClient.post('/relocations', {
+      targetDormitoryId,
+      targetRoomId,
+      comment,
+    })
+    return response.data
+  },
+
+  async cancelRelocationRequest(relocationId) {
+    if (!relocationId) throw new Error('ID заявки обязателен')
+    const response = await apiClient.delete(`/relocations/${relocationId}`)
+    return response.data
+  },
+
+  async reviewRelocation(relocationId, { status, adminComment } = {}) {
+    if (!relocationId) throw new Error('ID заявки обязателен')
+    if (!status) throw new Error('status обязателен (approved|rejected)')
+    const response = await apiClient.put(`/relocations/${relocationId}/review`, { status, adminComment })
     return response.data
   },
 }
@@ -892,6 +948,7 @@ export const api = {
   groups: groupsAPI,
   profile: profileAPI,
   files: filesAPI,
+  relocations: relocationsAPI,
 }
 
 // Улучшенная обработка ошибок

@@ -15,24 +15,24 @@
     />
 
     <!-- Контент модального окна -->
-    <div class="flex items-center justify-center min-h-screen p-4">
+    <div class="flex items-center justify-center min-h-screen p-2 sm:p-4">
       <div
-        class="relative bg-white/90 backdrop-blur-md rounded-2xl shadow-2xl w-full max-w-md transition-all duration-300 transform border border-white/20"
+        class="relative bg-white/90 backdrop-blur-md rounded-xl sm:rounded-2xl shadow-2xl w-full max-w-sm sm:max-w-md transition-all duration-300 transform border border-white/20"
         :class="{ 'scale-100 opacity-100': isVisible, 'scale-95 opacity-0': !isVisible }"
       >
         <!-- Декоративная полоса сверху -->
         <div
-          class="h-2 bg-gradient-to-r from-green-400 via-green-500 to-emerald-500 rounded-t-2xl"
+          class="h-1 sm:h-2 bg-gradient-to-r from-green-400 via-green-500 to-emerald-500 rounded-t-xl sm:rounded-t-2xl"
         ></div>
 
         <!-- Заголовок и иконка -->
-        <div class="p-8 text-center">
+        <div class="p-4 sm:p-6 lg:p-8 text-center">
           <!-- Анимированная иконка -->
           <div
-            class="mx-auto mb-6 w-20 h-20 bg-gradient-to-br from-green-100 to-emerald-100 rounded-full flex items-center justify-center shadow-lg"
+            class="mx-auto mb-4 sm:mb-6 w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-green-100 to-emerald-100 rounded-full flex items-center justify-center shadow-lg"
           >
             <svg
-              class="w-10 h-10 text-green-600 animate-bounce"
+              class="w-8 h-8 sm:w-10 sm:h-10 text-green-600 animate-bounce"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -46,20 +46,20 @@
             </svg>
           </div>
 
-          <h3 class="text-2xl font-bold text-gray-900 mb-3">Одобрить заявку?</h3>
+          <h3 class="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 mb-2 sm:mb-3">Одобрить заявку?</h3>
 
-          <p class="text-gray-600 mb-6 leading-relaxed">
+          <p class="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6 leading-relaxed">
             Вы действительно хотите одобрить заявку студента
-            <span class="font-semibold text-gray-900 block mt-1">
+            <span class="font-semibold text-gray-900 block mt-1 text-sm sm:text-base">
               {{ studentName }}
             </span>
           </p>
 
           <!-- Дополнительная информация -->
-          <div class="bg-green-50/50 border border-green-200/50 rounded-xl p-4 mb-6 text-left">
+          <div class="bg-green-50/50 border border-green-200/50 rounded-lg sm:rounded-xl p-3 sm:p-4 mb-4 sm:mb-6 text-left">
             <div class="flex items-start">
               <svg
-                class="w-5 h-5 text-green-600 mt-0.5 mr-3 flex-shrink-0"
+                class="w-4 h-4 sm:w-5 sm:h-5 text-green-600 mt-0.5 mr-2 sm:mr-3 flex-shrink-0"
                 fill="currentColor"
                 viewBox="0 0 20 20"
               >
@@ -69,7 +69,7 @@
                   clip-rule="evenodd"
                 />
               </svg>
-              <div class="text-sm text-green-800">
+              <div class="text-xs sm:text-sm text-green-800">
                 <p class="font-medium mb-1">Это действие приведет к:</p>
                 <ul class="list-disc list-inside space-y-1 text-green-700">
                   <li>Изменению статуса заявки на "Одобрена"</li>
@@ -82,22 +82,22 @@
         </div>
 
         <!-- Кнопки действий -->
-        <div class="flex gap-3 p-6 pt-0">
+        <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 p-4 sm:p-6 pt-0">
           <button
             @click="$emit('close')"
             :disabled="loading"
-            class="flex-1 px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-xl transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+            class="flex-1 px-4 sm:px-6 py-2 sm:py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg sm:rounded-xl transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
           >
             Отмена
           </button>
           <button
             @click="handleConfirm"
             :disabled="loading"
-            class="flex-1 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-medium rounded-xl transition-all duration-200 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+            class="flex-1 px-4 sm:px-6 py-2 sm:py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-medium rounded-lg sm:rounded-xl transition-all duration-200 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm sm:text-base"
           >
             <svg
               v-if="loading"
-              class="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+              class="animate-spin -ml-1 mr-2 h-3 w-3 sm:h-4 sm:w-4 text-white"
               xmlns="http://www.w3.org/2000/svg"
               fill="none"
               viewBox="0 0 24 24"
@@ -122,10 +122,10 @@
 
         <!-- Декоративные элементы -->
         <div
-          class="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full opacity-20 animate-pulse"
+          class="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full opacity-20 animate-pulse"
         ></div>
         <div
-          class="absolute -bottom-1 -left-1 w-6 h-6 bg-gradient-to-br from-emerald-400 to-green-500 rounded-full opacity-15 animate-pulse animation-delay-1000"
+          class="absolute -bottom-1 -left-1 w-4 h-4 sm:w-6 sm:h-6 bg-gradient-to-br from-emerald-400 to-green-500 rounded-full opacity-15 animate-pulse animation-delay-1000"
         ></div>
       </div>
     </div>

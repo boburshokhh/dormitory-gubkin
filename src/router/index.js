@@ -17,6 +17,12 @@ import StudentDashboardView from '@/views/student/DashboardView.vue'
 import ApplicationFormView from '@/views/student/ApplicationFormView.vue'
 import RoomsView from '@/views/student/RoomsView.vue'
 import ProfileFormView from '@/views/student/ProfileFormView.vue'
+// Новая страница переселения
+import RelocationRequestView from '@/views/student/RelocationRequestView.vue'
+// Страница статуса заявки
+import ApplicationStatusView from '@/views/student/ApplicationStatusView.vue'
+// Страница статуса заявки на переселение
+import RelocationStatusView from '@/views/student/RelocationStatusView.vue'
 
 // Административные страницы
 import AdminDashboardView from '@/views/admin/AdminDashboardView.vue'
@@ -256,6 +262,26 @@ const routes = [
         component: RoomsView,
         meta: { title: 'Информация о комнатах' },
       },
+      {
+        path: 'relocation',
+        name: 'RelocationRequest',
+        component: RelocationRequestView,
+        meta: { title: 'Заявка на переселение' },
+      },
+      {
+        path: 'application/:id',
+        name: 'ApplicationStatus',
+        component: ApplicationStatusView,
+        meta: { title: 'Статус заявки на размещение' },
+        props: true,
+      },
+      {
+        path: 'relocation/:id',
+        name: 'RelocationStatus',
+        component: RelocationStatusView,
+        meta: { title: 'Статус заявки на переселение' },
+        props: true,
+      },
     ],
   },
 
@@ -313,6 +339,12 @@ const routes = [
           requiresAuth: true,
           roles: ['admin', 'super_admin'],
         },
+      },
+      {
+        path: 'relocations',
+        name: 'RelocationsManagement',
+        component: () => import('@/views/admin/RelocationsManagementView.vue'),
+        meta: { title: 'Заявки на переселение' },
       },
       {
         path: 'documents',

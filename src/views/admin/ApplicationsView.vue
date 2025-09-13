@@ -15,44 +15,92 @@
     </div>
     <div class="bg-white shadow-md rounded-lg overflow-hidden">
       <div class="px-3 sm:px-4 md:px-6 py-3 sm:py-4">
-        <!-- Заголовок фильтров -->
+        <!-- Поиск и кнопка фильтров -->
         <div class="mb-3 sm:mb-4">
-          <h3 class="text-base sm:text-lg font-semibold text-gray-900 mb-2">Фильтры и поиск</h3>
-          <p class="text-xs sm:text-sm text-gray-600">
-            Используйте фильтры для поиска и сортировки заявок по различным критериям
-          </p>
-        </div>
-
-        <!-- Поиск -->
-        <div class="mb-3 sm:mb-4">
-          <div class="relative w-full">
-            <input
-              type="text"
-              v-model="searchQuery"
-              placeholder="Поиск по ФИО, email или группе..."
-              class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base"
-              title="Поиск по имени, фамилии, email или названию группы"
-            />
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <div class="flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <!-- Поиск -->
+            <div class="flex-1">
+              <div class="relative w-full">
+                <input
+                  type="text"
+                  v-model="searchQuery"
+                  placeholder="Поиск по ФИО, email или группе..."
+                  class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm sm:text-base"
+                  title="Поиск по имени, фамилии, email или названию группы"
+                />
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <svg
+                    class="h-4 w-4 sm:h-5 sm:w-5 text-gray-400"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
+                      clip-rule="evenodd"
+                    ></path>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Кнопка фильтров -->
+            <button
+              @click="toggleFilters"
+              class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors text-sm sm:text-base"
+              :class="{ 'bg-blue-50 border-blue-300 text-blue-700': showFilters }"
+            >
               <svg
-                class="h-4 w-4 sm:h-5 sm:w-5 text-gray-400"
-                fill="currentColor"
-                viewBox="0 0 20 20"
+                class="w-4 h-4 sm:w-5 sm:h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
               >
                 <path
-                  fill-rule="evenodd"
-                  d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z"
-                  clip-rule="evenodd"
-                ></path>
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.207A1 1 0 013 6.5V4z"
+                />
               </svg>
-            </div>
+              <span class="hidden sm:inline">Фильтры</span>
+              <span v-if="activeFiltersCount > 0" class="inline-flex items-center justify-center w-5 h-5 text-xs font-medium text-white bg-blue-600 rounded-full">
+                {{ activeFiltersCount }}
+              </span>
+              <svg
+                class="w-4 h-4 transition-transform duration-200"
+                :class="{ 'rotate-180': showFilters }"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
           </div>
         </div>
 
-        <!-- Фильтры в виде таблицы -->
+        <!-- Фильтры (скрыты по умолчанию) -->
         <div
-          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 mb-3 sm:mb-4"
+          v-show="showFilters"
+          class="mb-3 sm:mb-4 p-4 bg-gray-50 rounded-lg border border-gray-200 transition-all duration-300"
         >
+          <div class="mb-3">
+            <h3 class="text-sm sm:text-base font-semibold text-gray-900 mb-1">Фильтры и сортировка</h3>
+            <p class="text-xs sm:text-sm text-gray-600">
+              Используйте фильтры для поиска и сортировки заявок по различным критериям
+            </p>
+          </div>
+
+          <!-- Фильтры в виде таблицы -->
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4"
+          >
           <!-- Статус заявки -->
           <div class="flex flex-col">
             <label class="text-xs sm:text-sm font-medium text-gray-700 mb-1">Статус заявки</label>
@@ -848,6 +896,7 @@
       @status-updated="handleStatusUpdate"
     />
   </div>
+</div>
 </template>
 
 <script setup>
@@ -875,8 +924,33 @@ const filterRoomAssigned = ref('')
 const filterFloor = ref('')
 const sortOrder = ref('desc')
 
+// Состояние фильтров
+const showFilters = ref(false)
+
 // Список этажей для фильтра
 const floors = ref([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+
+// Подсчет активных фильтров
+const activeFiltersCount = computed(() => {
+  let count = 0
+  if (filterStatus.value) count++
+  if (filterCourse.value) count++
+  if (filterRegion.value) count++
+  if (filterGroupId.value) count++
+  if (filterDormitoryType.value) count++
+  if (filterQueueType.value) count++
+  if (filterHasSocialProtection.value) count++
+  if (filterGender.value) count++
+  if (filterRoomAssigned.value) count++
+  if (filterFloor.value) count++
+  if (filterDateFrom.value || filterDateTo.value) count++
+  return count
+})
+
+// Переключение видимости фильтров
+const toggleFilters = () => {
+  showFilters.value = !showFilters.value
+}
 
 // Функции для работы с датами
 const getCurrentMonthRange = () => {

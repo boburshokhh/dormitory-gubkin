@@ -1,34 +1,20 @@
 <template>
   <div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-    <div class="px-4 py-6 sm:px-0">
-      <!-- Приветствие и статистика -->
-      <div class="mb-8">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-          <div class="mb-6 lg:mb-0">
-            <h1 class="text-3xl font-bold text-gray-900 mb-2">
-              {{ getFullName() }} - {{ getRoleText(authStore.user?.role) }}
-            </h1>
-            <p class="text-gray-600">Система управления общежитием (ДПС)</p>
-          </div>
-
-          <!-- Статистика -->
-          <div class="flex space-x-4">
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 px-6 py-4">
-              <div class="text-2xl font-bold text-blue-600">
-                {{ profileStatus.completionPercentage || 0 }}%
-              </div>
-              <div class="text-sm text-gray-500">Профиль завершен</div>
-            </div>
-            <div class="bg-white rounded-xl shadow-sm border border-gray-200 px-6 py-4">
-              <div class="text-2xl font-bold text-green-600">
-                {{ hasActiveApplication ? '1' : '0' }}
-              </div>
-              <div class="text-sm text-gray-500">Активных заявок</div>
-            </div>
-          </div>
+    <!-- Индикатор загрузки дашборда -->
+    <div v-if="dashboardLoading" class="flex items-center justify-center min-h-96">
+      <div class="text-center">
+        <div class="inline-flex items-center space-x-2">
+          <svg class="animate-spin h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span class="text-lg text-gray-600">Загрузка дашборда...</span>
         </div>
       </div>
+    </div>
 
+    <!-- Основной контент -->
+    <div v-else class="px-4 py-6 sm:px-0">
       <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
         <!-- Левая колонка - Профиль, статус и быстрые действия -->
         <div class="lg:col-span-1 space-y-6">
@@ -56,28 +42,16 @@
                 </div>
 
                 <div class="flex-1 min-w-0">
-                  <h3 class="text-base font-semibold text-gray-900 truncate">
-                    {{ authStore.user?.firstName }} {{ authStore.user?.lastName }}
+                  <h3 class="text-sm font-medium text-gray-900 leading-tight break-words">
+                    {{ getFullName() }}
                   </h3>
                   <p class="text-sm text-gray-500">{{ getRoleText(authStore.user?.role) }}</p>
-                  <p class="text-sm text-gray-400">
-                    {{ authStore.user?.email || authStore.user?.contact }} -
-                    <span class="text-xs text-gray-500"
-                      >username: {{ authStore.user?.username }}</span
-                    >
+                  <p class="text-sm text-gray-400 break-all">
+                    {{ authStore.user?.email || authStore.user?.contact }}
                   </p>
-                </div>
-
-                <!-- Статус профиля -->
-                <div
-                  :class="[
-                    profileStatus.isComplete
-                      ? 'bg-green-100 text-green-800'
-                      : 'bg-yellow-100 text-yellow-800',
-                    'px-2 py-1 rounded-full text-xs font-medium',
-                  ]"
-                >
-                  {{ profileStatus.isComplete ? 'Завершен' : 'Не завершен' }}
+                  <p class="text-xs text-gray-500">
+                    username: {{ authStore.user?.username }}
+                  </p>
                 </div>
               </div>
 
@@ -230,6 +204,24 @@
                   </svg>
                   {{ getSubmitButtonText() }}
                 </button>
+
+                <!-- Подача заявки на переселение -->
+                <button
+                  @click="handleRelocationClick"
+                  :disabled="!canSubmitRelocation"
+                  :class="[
+                    'flex items-center justify-center w-full px-4 py-3 rounded-lg transition-colors duration-200 text-base font-medium',
+                    canSubmitRelocation
+                      ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                      : 'bg-gray-400 text-white cursor-not-allowed'
+                  ]"
+                >
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                  {{ getRelocationButtonText }}
+                </button>
+                
               </div>
             </div>
           </div>
@@ -321,9 +313,96 @@
           </div>
         </div>
 
-        <!-- Правая колонка - Статус заявки и основная информация -->
-        <div class="lg:col-span-3">
-          <ApplicationStatusCard ref="applicationStatusCard" />
+        <!-- Правая колонка - Карточки заявок -->
+        <div class="lg:col-span-3 space-y-6">
+          <!-- Заявки (объединенная секция) -->
+          <div v-if="applications.length > 0 || relocations.length > 0">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4 flex items-center">
+              <svg class="w-5 h-5 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+              </svg>
+              Мои заявки
+            </h2>
+            
+            <!-- Адаптивная сетка: на мобильных - одна колонка, на больших экранах - две колонки -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- Заявки на размещение -->
+              <ApplicationCard
+                v-for="application in applications"
+                :key="`app-${application.id}`"
+                :application="application"
+                :accommodation-info="getAccommodationInfo()"
+              />
+              
+              <!-- Заявки на переселение -->
+              <RelocationCard
+                v-for="relocation in relocations"
+                :key="`rel-${relocation.id}`"
+                :relocation="relocation"
+                :roommates="[]"
+                :documents="[]"
+                :current-accommodation="studentAccommodation"
+                @download-document="downloadDocument"
+              />
+            </div>
+          </div>
+
+          <!-- Сообщение, если нет заявок -->
+          <div v-if="applications.length === 0 && relocations.length === 0" class="text-center py-12">
+            <div class="flex items-center justify-center mb-4">
+              <svg class="w-16 h-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+              </svg>
+            </div>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">Нет поданных заявлений</h3>
+            <p class="text-gray-600 mb-6">Вы еще не подавали заявления на размещение или переселение</p>
+            <div class="flex items-center justify-center gap-3">
+              <router-link
+                to="/student/profile"
+                class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 transition-colors duration-200 font-medium"
+              >
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                  />
+                </svg>
+                Профиль
+              </router-link>
+              <button
+                @click="handleSubmitClick"
+                :disabled="isApplicationUnderReview || isApplicationApproved"
+                :class="[
+                  'inline-flex items-center px-4 py-2 rounded-lg transition-colors duration-200 font-medium',
+                  isApplicationUnderReview || isApplicationApproved
+                    ? 'bg-gray-400 text-white cursor-not-allowed'
+                    : 'bg-blue-600 text-white hover:bg-blue-700',
+                ]"
+              >
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+                Подать заявление
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -428,6 +507,7 @@
         </div>
       </div>
     </div>
+    </div>
 
     <!-- Модальное окно изменения username -->
     <ChangeUsernameModal
@@ -442,6 +522,7 @@
       @close="showResetPasswordModal = false"
       @success="handlePasswordReset"
     />
+
   </div>
 </template>
 
@@ -454,6 +535,8 @@ import { useNotificationStore } from '@/stores/modules/notifications.js'
 import { profileAPI } from '@/services/api.js'
 
 import ApplicationStatusCard from '@/components/student/ApplicationStatusCard.vue'
+import ApplicationCard from '@/components/student/ApplicationCard.vue'
+import RelocationCard from '@/components/student/RelocationCard.vue'
 import ChangeUsernameModal from '@/components/student/ChangeUsernameModal.vue'
 import ResetPasswordModal from '@/components/student/ResetPasswordModal.vue'
 import { getFieldDisplayName, getFileTypeDisplayName } from '@/utils/profileUtils'
@@ -466,10 +549,20 @@ const profileStore = useStudentProfileStore()
 const notificationStore = useNotificationStore()
 
 const profileLoading = ref(true)
+const dashboardLoading = ref(true)
 const applicationStatusCard = ref(null)
 const showChangeUsernameModal = ref(false)
 const showResetPasswordModal = ref(false)
 const userFiles = ref([])
+
+// Данные для карточек
+const applications = ref([])
+const relocations = ref([])
+const studentAccommodation = ref(null)
+
+// Модальные окна
+
+// Переменные для модального окна заявки больше не нужны
 
 // Вычисляемые свойства для аватара
 const userAvatar = computed(() => {
@@ -492,7 +585,17 @@ const hasActiveApplication = computed(() => {
 
 // Получение текущего заявления
 const currentApplication = computed(() => {
-  return applicationStatusCard.value?.currentApplication?.() || null
+  // Сначала пытаемся получить из applicationStatusCard
+  if (applicationStatusCard.value?.currentApplication?.()) {
+    return applicationStatusCard.value.currentApplication()
+  }
+  
+  // Если не получается, берем из массива applications (самая последняя)
+  if (applications.value && applications.value.length > 0) {
+    return applications.value[0] // Самая последняя заявка
+  }
+  
+  return null
 })
 
 // Статус последнего заявления
@@ -513,6 +616,72 @@ const isApplicationUnderReview = computed(() => {
 // Проверка, что заявление отклонено
 const isApplicationRejected = computed(() => {
   return lastApplicationStatus.value === 'rejected'
+})
+
+// Проверка возможности подачи заявки на переселение
+const canSubmitRelocation = computed(() => {
+  // 1. Заявка на размещение должна быть одобрена
+  if (!isApplicationApproved.value) {
+    return false
+  }
+  
+  // 2. У студента должно быть текущее размещение
+  if (!studentAccommodation.value) {
+    return false
+  }
+  
+  // 3. Проверяем статус последней заявки на переселение
+  const lastRelocation = relocations.value[0] // Самая последняя заявка
+  if (lastRelocation) {
+    // Если заявка на рассмотрении - нельзя подавать новую
+    if (lastRelocation.status === 'submitted') {
+      return false
+    }
+    // Если заявка одобрена - нельзя подавать новую
+    if (lastRelocation.status === 'approved') {
+      return false
+    }
+    // Если заявка отклонена - можно подавать новую
+    if (lastRelocation.status === 'rejected') {
+      return true
+    }
+    // Если заявка отозвана - можно подавать новую
+    if (lastRelocation.status === 'cancelled') {
+      return true
+    }
+  }
+  
+  // Если нет заявок на переселение - можно подавать
+  return true
+})
+
+// Текст кнопки переселения
+const getRelocationButtonText = computed(() => {
+  if (!isApplicationApproved.value) {
+    return 'Сначала подайте заявку на размещение'
+  }
+  
+  if (!studentAccommodation.value) {
+    return 'Размещение не назначено'
+  }
+  
+  const lastRelocation = relocations.value[0]
+  if (lastRelocation) {
+    if (lastRelocation.status === 'submitted') {
+      return 'Заявка на переселение на рассмотрении'
+    }
+    if (lastRelocation.status === 'approved') {
+      return 'Заявка на переселение одобрена'
+    }
+    if (lastRelocation.status === 'rejected') {
+      return 'Подать заявку на переселение'
+    }
+    if (lastRelocation.status === 'cancelled') {
+      return 'Подать заявку на переселение'
+    }
+  }
+  
+  return 'Подать заявку на переселение'
 })
 
 // Данные профиля
@@ -714,8 +883,233 @@ const handleSubmitClick = async () => {
   }
 }
 
+// Обработчик клика по кнопке переселения
+const handleRelocationClick = () => {
+  if (!canSubmitRelocation.value) {
+    // Показываем соответствующее сообщение в зависимости от причины
+    if (!isApplicationApproved.value) {
+      notificationStore.addNotification({
+        type: 'warning',
+        title: 'Заявка на размещение не одобрена',
+        message: 'Сначала дождитесь одобрения заявки на размещение',
+      })
+    } else if (!studentAccommodation.value) {
+      notificationStore.addNotification({
+        type: 'warning',
+        title: 'Размещение не назначено',
+        message: 'Обратитесь к администрации для назначения размещения',
+      })
+    } else {
+      const lastRelocation = relocations.value[0]
+      if (lastRelocation) {
+        if (lastRelocation.status === 'submitted') {
+          notificationStore.addNotification({
+            type: 'warning',
+            title: 'Заявка на рассмотрении',
+            message: 'У вас уже есть заявка на переселение на рассмотрении',
+          })
+        } else if (lastRelocation.status === 'approved') {
+          notificationStore.addNotification({
+            type: 'info',
+            title: 'Заявка одобрена',
+            message: 'Ваша заявка на переселение уже одобрена',
+          })
+        }
+      }
+    }
+    return
+  }
+
+  // Переходим к подаче заявки на переселение
+  router.push('/student/relocation')
+}
+
+// Загрузка заявок на размещение
+const loadApplications = async () => {
+  try {
+    const { applicationsAPI } = await import('@/services/api')
+    const response = await applicationsAPI.getApplications({
+      page: 1,
+      limit: 50,
+    })
+
+    if (response.data.applications && response.data.applications.length > 0) {
+      applications.value = response.data.applications.sort(
+        (a, b) => new Date(b.submissionDate) - new Date(a.submissionDate),
+      )
+    }
+  } catch (error) {
+    console.error('Ошибка загрузки заявок на размещение:', error)
+  }
+}
+
+// Загрузка заявок на переселение
+const loadRelocations = async () => {
+  try {
+    const { relocationsAPI } = await import('@/services/api')
+    const response = await relocationsAPI.getMyRelocations()
+    
+    if (response.data && response.data.length > 0) {
+      relocations.value = response.data.sort(
+        (a, b) => new Date(b.created_at) - new Date(a.created_at),
+      )
+    } else {
+      relocations.value = []
+    }
+  } catch (error) {
+    console.error('Ошибка загрузки заявок на переселение:', error)
+    relocations.value = []
+  }
+}
+
+// Загрузка информации о размещении
+const loadStudentAccommodation = async () => {
+  try {
+    const result = await profileAPI.getAccommodation()
+    studentAccommodation.value = result.accommodation
+  } catch (error) {
+    console.error('Ошибка загрузки информации о размещении:', error)
+    studentAccommodation.value = null
+  }
+}
+
+// Получение информации о размещении для карточки
+const getAccommodationInfo = () => {
+  if (!studentAccommodation.value) {
+    return {
+      dormitory: 'Не назначено',
+      room: 'Не назначено',
+      floor: 'Не назначено',
+      bed: 'Не назначено',
+    }
+  }
+
+  const accommodation = studentAccommodation.value
+
+  // Определяем номер общежития
+  let dormitoryName = 'ДПС'
+  if (accommodation.dormitory?.type === 'type_1') {
+    dormitoryName = 'ДПС 1'
+  } else if (accommodation.dormitory?.type === 'type_2') {
+    dormitoryName = 'ДПС 2'
+  } else if (accommodation.dormitory?.name) {
+    dormitoryName = accommodation.dormitory.name
+  }
+
+  // Определяем номер комнаты в зависимости от типа общежития
+  let roomNumber = 'Не назначено'
+  if (
+    accommodation.dormitory?.type === 'type_2' &&
+    accommodation.block?.number &&
+    accommodation.room?.blockRoomNumber
+  ) {
+    // ДПС 2: формат "блок/комната" (например: 301/2)
+    roomNumber = `${accommodation.block.number}/${accommodation.room.blockRoomNumber}`
+  } else if (accommodation.room?.number) {
+    // ДПС 1: просто номер комнаты
+    roomNumber = accommodation.room.number
+  }
+
+  // Определяем номер койки
+  let bedNumber = 'Не назначено'
+  if (accommodation.bedNumber !== undefined && accommodation.bedNumber !== null) {
+    bedNumber = accommodation.bedNumber
+  } else if (accommodation.bed?.bedNumber !== undefined && accommodation.bed?.bedNumber !== null) {
+    bedNumber = accommodation.bed.bedNumber
+  } else if (accommodation.bed?.number !== undefined && accommodation.bed?.number !== null) {
+    bedNumber = accommodation.bed.number
+  } else if (accommodation.bed_number !== undefined && accommodation.bed_number !== null) {
+    bedNumber = accommodation.bed_number
+  }
+
+  return {
+    dormitory: dormitoryName,
+    room: roomNumber,
+    floor: accommodation.floor?.number ? `${accommodation.floor.number} этаж` : 'Не назначено',
+    bed: bedNumber,
+  }
+}
+
+// Получение соседей для заявки на переселение
+const getRoommatesForRelocation = (relocation) => {
+  // Если заявка одобрена и есть целевая комната, возвращаем соседей
+  if (relocation.status === 'approved' && relocation.targetAccommodation?.roomId) {
+    // Соседи будут загружены при открытии модального окна
+    // Пока возвращаем пустой массив, так как загрузка происходит асинхронно
+    return []
+  }
+  return []
+}
+
+// Получение документов для заявки на переселение
+const getDocumentsForRelocation = (relocation) => {
+  // Здесь можно добавить логику для получения документов
+  // Пока возвращаем пустой массив
+  return []
+}
+
+// Метод openApplicationDetails больше не нужен, так как используем роутинг
+
+
+// Скачивание документа
+const downloadDocument = async (document) => {
+  try {
+    // Здесь можно добавить логику для скачивания документа
+    notificationStore.addNotification({
+      type: 'info',
+      title: 'Скачивание документа',
+      message: 'Функция скачивания документов будет добавлена позже',
+    })
+  } catch (error) {
+    notificationStore.addNotification({
+      type: 'error',
+      title: 'Ошибка',
+      message: 'Не удалось скачать документ',
+    })
+  }
+}
+
 // Загрузка данных при монтировании компонента
 onMounted(async () => {
-  await Promise.all([loadStudentProfile(), loadUserFiles()])
+  try {
+    dashboardLoading.value = true
+    
+    // Сначала убеждаемся, что пользователь загружен
+    if (!authStore.user) {
+      await authStore.loadUser()
+    }
+    
+    // Проверяем, что пользователь аутентифицирован
+    if (!authStore.isAuthenticated || !authStore.user) {
+      console.warn('Пользователь не аутентифицирован, перенаправляем на страницу входа')
+      router.push('/auth/login')
+      return
+    }
+    
+    // Затем загружаем остальные данные
+    await Promise.all([
+      loadStudentProfile(),
+      loadUserFiles(),
+      loadApplications(),
+      loadRelocations(),
+      loadStudentAccommodation(),
+    ])
+  } catch (error) {
+    console.error('Ошибка загрузки данных дашборда:', error)
+    
+    // Если ошибка аутентификации, перенаправляем на страницу входа
+    if (error.response?.status === 401 || error.message?.includes('Unauthorized')) {
+      router.push('/auth/login')
+      return
+    }
+    
+    notificationStore.addNotification({
+      type: 'error',
+      title: 'Ошибка загрузки',
+      message: 'Не удалось загрузить данные дашборда',
+    })
+  } finally {
+    dashboardLoading.value = false
+  }
 })
 </script>

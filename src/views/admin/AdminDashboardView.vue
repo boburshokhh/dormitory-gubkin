@@ -323,6 +323,43 @@
           </div>
         </div>
 
+        <!-- Управление заявками на переселение -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+          <h2 class="text-xl font-bold text-gray-900 mb-4">Заявки на переселение</h2>
+          <p class="text-gray-600 mb-6">Просмотр и обработка заявок студентов на смену комнаты</p>
+
+          <router-link
+            to="/admin/relocations"
+            class="inline-flex items-center px-6 py-3 bg-cyan-600 hover:bg-cyan-700 text-white font-medium rounded-lg transition-colors duration-200"
+          >
+            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
+              ></path>
+            </svg>
+            Управление переселениями
+          </router-link>
+
+          <!-- Быстрая статистика переселений -->
+          <div class="mt-6 grid grid-cols-3 gap-4">
+            <div class="text-center">
+              <div class="text-lg font-semibold text-cyan-600">{{ relocationsStats.pending || 0 }}</div>
+              <div class="text-sm text-gray-500">На рассмотрении</div>
+            </div>
+            <div class="text-center">
+              <div class="text-lg font-semibold text-green-600">{{ relocationsStats.approved || 0 }}</div>
+              <div class="text-sm text-gray-500">Одобрено</div>
+            </div>
+            <div class="text-center">
+              <div class="text-lg font-semibold text-red-600">{{ relocationsStats.rejected || 0 }}</div>
+              <div class="text-sm text-gray-500">Отклонено</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Управление пользователями -->
         <div class="bg-white rounded-lg shadow-md p-6">
           <h2 class="text-xl font-bold text-gray-900 mb-4">Управление пользователями</h2>
@@ -445,7 +482,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/modules/auth.js'
-import { applicationsAPI, dormitoriesAPI, groupsAPI } from '@/services/api'
+import { applicationsAPI, dormitoriesAPI, groupsAPI, relocationsAPI } from '@/services/api'
 import apiClient from '@/services/api'
 import { usersService } from '@/services/usersService'
 import * as XLSX from 'xlsx'
@@ -475,6 +512,13 @@ const usersStats = ref({
     super_admin: { total: 0, active: 0 },
   },
   violatorsCount: 0,
+})
+
+const relocationsStats = ref({
+  pending: 0,
+  approved: 0,
+  rejected: 0,
+  total: 0,
 })
 
 // Удалены логи активности
@@ -555,6 +599,23 @@ const loadUsersStats = async () => {
     }
   } catch (error) {
     console.error('Ошибка загрузки статистики пользователей:', error)
+  }
+}
+
+const loadRelocationsStats = async () => {
+  try {
+    const response = await relocationsAPI.getRelocations({ limit: 1000 })
+    if (response.success && response.data) {
+      const relocations = response.data.relocations || []
+      relocationsStats.value = {
+        pending: relocations.filter(r => r.status === 'pending').length,
+        approved: relocations.filter(r => r.status === 'approved').length,
+        rejected: relocations.filter(r => r.status === 'rejected').length,
+        total: relocations.length,
+      }
+    }
+  } catch (error) {
+    console.error('Ошибка загрузки статистики переселений:', error)
   }
 }
 
@@ -718,6 +779,7 @@ onMounted(async () => {
       loadDormitoriesData(),
       loadGroupsStats(),
       loadUsersStats(),
+      loadRelocationsStats(),
       // loadOfficeStats(), // временно отключено
       loadRecentApplications(),
     ])
